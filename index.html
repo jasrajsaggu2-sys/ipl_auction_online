@@ -5702,9 +5702,10 @@ renderPick();
     /* Read the exact format saved with this auction/season, rather than relying
        on a stale global default (which could leave every live match at 20 overs). */
     var seasonRules=(S&&S.rules)||{};
+    if(m.fv){fvSet(m.fv)}else{
     if(Number(seasonRules.balls)>0)BALLS=Number(seasonRules.balls);
     if(typeof seasonRules.test==='boolean')TEST=seasonRules.test;
-    if(typeof seasonRules.tt==='boolean')TT=seasonRules.tt;
+    if(typeof seasonRules.tt==='boolean')TT=seasonRules.tt;}
     var testMode=!!TEST;
     var multiInnings=!!(TEST||TT);
     var testTwenty=!!TT;
@@ -5808,7 +5809,7 @@ renderPick();
     if(HW.multiInnings){return(HW.innIdx===3&&st.batId===HW.teamB&&HW.target>0)?HW.target-st.runs:null}
     return HW.innIdx===1?HW.innings[0].runs+1-st.runs:null;
   }
-  function testClock(){var mb=testMatchBalls();return{mb:mb,over:mb/6,left:Math.max(0,(HW.maxBalls-mb)/6),day:Math.floor(mb/540)+1}}
+  function testClock(){if(HW.testTwenty){var cb=(HW.innings[HW.innIdx]||{balls:0}).balls;return{mb:cb,over:cb/6,left:Math.max(0,(HW.maxBalls-cb)/6),day:1}}var mb=testMatchBalls();return{mb:mb,over:mb/6,left:Math.max(0,(HW.maxBalls-mb)/6),day:Math.floor(mb/540)+1}}
   function aiTestBat(st,over,wh){
     var c=testClock(),inn=HW.innIdx,idx=1,why='';
     var style=HW.aiStyle;
@@ -5926,6 +5927,7 @@ renderPick();
   }
   /* 5-day Tests never end in a draw: when the clock runs out with the result still open, another day is added */
   function testClockOk(st){
+    if(HW.testTwenty)return !st||st.balls<HW.maxBalls;
     if(testMatchBalls()<HW.maxBalls)return true;
     if(HW.testMode&&st&&!st.decl&&st.wkts<XIN-1&&!(HW.innIdx===3&&st.batId===HW.teamB&&st.runs>=HW.target)){
       HW.maxBalls+=540;HW.daysAdded=(HW.daysAdded||0)+1;
@@ -6819,7 +6821,7 @@ renderPick();
     var maxB=HW.testMode?Number.POSITIVE_INFINITY:Math.max(6,Math.ceil(HW.maxOvers/5)*6);
     var ovStr=Math.floor(st.balls/6)+'.'+(st.balls%6);
     var targetInfo=HW.multiInnings
-      ?((HW.testTwenty?'Test Twenty':'Test match')+' · '+['1st','2nd','3rd','4th'][HW.innIdx]+' innings · '+(HW.innIdx===3?'Target: '+HW.target+' · Need '+Math.max(0,HW.target-st.runs)+' runs':(5+(HW.daysAdded||0))+'-day Test'+(HW.daysAdded?' (+'+HW.daysAdded+' extra, no draws)':'')+' · 90 overs/day · '+Math.max(0,Math.floor((HW.maxBalls-testMatchBalls())/6))+' overs remaining'))
+      ?((HW.testTwenty?'Test Twenty':'Test match')+' · '+['1st','2nd','3rd','4th'][HW.innIdx]+' innings · '+(HW.innIdx===3?'Target: '+HW.target+' · Need '+Math.max(0,HW.target-st.runs)+' runs':(HW.testTwenty?'20 overs per innings':(5+(HW.daysAdded||0))+'-day Test')+(HW.daysAdded?' (+'+HW.daysAdded+' extra, no draws)':'')+(HW.testTwenty?' · '+Math.max(0,Math.floor((HW.maxBalls-st.balls)/6))+' overs left in this innings':' · 90 overs/day · '+Math.max(0,Math.floor((HW.maxBalls-testMatchBalls())/6))+' overs remaining')))
       :(HW.innIdx===1
       ?('Target: '+(HW.innings[0].runs+1)+' · Need '+Math.max(0,HW.innings[0].runs+1-st.runs)+' off '+(HW.maxBalls-st.balls)+' balls')
       :('1st Innings · Max '+HW.maxOvers+' overs'));
