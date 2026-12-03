@@ -4534,7 +4534,8 @@ var _osb=openSB;
 openSB=function(h){
   var m=resolveM(h);if(!m||!m.tst||!m.done)return _osb(h);
   var C=cardOf(m),x='';
-  m.tst.forEach(function(d,i){x+='<h3 style="margin-top:14px">'+['1st','2nd','3rd','4th'][i]+' innings'+(d.decl?' · declared':'')+'</h3>'+sbBody(m,[d]).replace(/<div class="scroll"><table class="tbl"><thead><tr><th>Phase<[\s\S]*?<\/table><\/div>/,'')});
+  var _ltxt=function(i){var d=m.tst[i],me=0,op=0;for(var j=0;j<=i;j++){if(m.tst[j].team===d.team)me+=m.tst[j].runs;else op+=m.tst[j].runs}var df=me-op;return ' · '+esc(d.team)+(df>0?' lead by '+df:df<0?' trail by '+(-df):' level')+(df===0?'':(Math.abs(df)===1?' run':' runs'))};
+  m.tst.forEach(function(d,i){x+='<h3 style="margin-top:14px">'+['1st','2nd','3rd','4th'][i]+' innings'+(d.decl?' · declared':'')+_ltxt(i)+'</h3>'+sbBody(m,[d]).replace(/<div class="scroll"><table class="tbl"><thead><tr><th>Phase<[\s\S]*?<\/table><\/div>/,'')});
   modal('<div class="mhead"><h3>📋 '+mTitle(m)+' · Test</h3>'+xbtn()+'</div><p class="muted">'+mInfo(m)+'</p>'+x+'<p><b>'+esc(m.text)+'</b></p>'+(C.pom?'<p>⭐ <b>Player of the Match:</b> '+esc(C.pom.n)+' ('+C.pom.t+')</p>':''));
 };
 var _orp=openReplay;
@@ -6825,6 +6826,10 @@ renderPick();
       :(HW.innIdx===1
       ?('Target: '+(HW.innings[0].runs+1)+' · Need '+Math.max(0,HW.innings[0].runs+1-st.runs)+' off '+(HW.maxBalls-st.balls)+' balls')
       :('1st Innings · Max '+HW.maxOvers+' overs'));
+    if(HW.multiInnings){
+      var _me=testRunsFor(st.batId,HW.innIdx+1),_op=testRunsFor(st.bowlId,HW.innIdx+1),_d=_me-_op;
+      targetInfo+=' · '+(_d>0?st.batId+' lead by '+_d+(_d===1?' run':' runs'):_d<0?st.batId+' trail by '+(-_d)+(_d===-1?' run':' runs'):'Scores level');
+    }
 
     var recentHtml=st.recentBalls.slice(-12).map(function(b){
       var cls=b==='4'?'b4':(b==='6'?'b6':(b==='W'?'bw':''));
