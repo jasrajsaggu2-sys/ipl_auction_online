@@ -13551,7 +13551,27 @@ function nats(){if(NAT)return NAT;NAT={};var P=D.ut.POOL||[],by={},byN={},RO={BA
  var s2=D.DOM2_SRC||{};Object.keys(s2).forEach(function(st){var a=String(s2[st]).split(',').map(function(x){var f=x.split(':');return{n:f[0],c:'IND',role:f[1],r:+f[2]}}).filter(function(p){return p.n&&RO[p.role]&&p.r}),have={};a.forEach(function(p){have[p.n]=1});(STAR[st]||'').split(',').forEach(function(n){if(byN[n]&&!have[n]){have[n]=1;a.push(byN[n])}});add('S:'+st,st+' (state)','S',a)});
  return NAT}
 function ovrOf(c){var x=nats()[c];return Math.round(x.reduce(function(a,p){return a+p.r},0)/11)}
-function side(c,d,user,fm){var src=nats()[c];if(user&&fm){var sp=sqPl(c,fm);if(sp.length>=11)src=pickXI(sp)}var pl=src.map(function(p){var b=(p.role==='BAT'||p.role==='WK')?p.r:p.role==='AR'?p.r-6:Math.max(25,Math.round(p.r*.45)),w=(p.role==='PACE'||p.role==='SPIN')?p.r:p.role==='AR'?p.r-8:18;
+function xiNow(c,f){var sp=sqPl(c,f);if(sp.length<11)return sp;var g=load(),saved=g.xi&&g.xi[c]&&g.xi[c][f];if(!saved)return pickXI(sp);
+ var by={},used={};sp.forEach(function(p){by[p.n]=p});
+ var out=saved.map(function(n){if(by[n]&&!used[n]){used[n]=1;return by[n]}return null});
+ var rest=sp.filter(function(p){return!used[p.n]}).sort(function(a,b){return b.r-a.r});/* a player dropped from the squad is replaced by the best one left */
+ for(var i=0;i<11;i++)if(!out[i])out[i]=rest.shift();
+ return out}
+function xiSave(c,f,list){var g=load();g.xi=g.xi||{};(g.xi[c]=g.xi[c]||{})[f]=list.map(function(p){return p.n});persist()}
+function xiHTML(g){var c=g.team,f=SQT,sp=sqPl(c,f);
+ var tabs=SQF.map(function(k){return'<button class="btn" type="button" data-yr="sqt:'+k+'" style="'+SQB+'padding:6px 12px;'+(k===f?SQS:'')+'">'+k+'</button>'}).join(' ');
+ var h='<div class="card" id="yrXI"><h3>🔁 Playing XI · '+f+'</h3><p class="muted" style="margin:0 0 8px;font-size:12px">Swap any player with one on your bench and use ▲ ▼ to set the batting order. Saved separately for Test, ODI and T20. To bring in someone outside your '+SQN+', add them in Squad selection first.</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+tabs+'</div>';
+ if(sp.length<11)return h+'<p style="margin:0">Select at least 11 players in your '+f+' squad first.</p></div>';
+ var xi=xiNow(c,f),inX={};xi.forEach(function(p){inX[p.n]=1});
+ var bench=sp.filter(function(p){return!inX[p.n]}).sort(function(a,b){return b.r-a.r});
+ var wk=xi.filter(function(p){return p.role==='WK'}).length,bw=xi.filter(function(p){return p.role==='PACE'||p.role==='SPIN'||p.role==='AR'}).length;
+ if(!wk)h+='<p style="margin:0 0 6px;font-size:12px">⚠ No wicketkeeper in this XI.</p>';
+ if(bw<5)h+='<p style="margin:0 0 6px;font-size:12px">⚠ Only '+bw+' bowling options. Pick at least 5.</p>';
+ xi.forEach(function(p,i){h+='<div class="yr-fx" style="padding:5px 0"><b style="min-width:22px">'+(i+1)+'</b><span class="nm"><b>'+esc(p.n)+'</b> <span class="muted">'+p.role+' · '+p.r+'</span></span>'+
+  '<select class="btn" data-yr-xi="'+i+'" aria-label="Replace '+esc(p.n)+'" style="max-width:170px;font-size:12px;padding:5px 8px"'+(bench.length?'':' disabled')+'><option value="">Swap with…</option>'+bench.map(function(q){return'<option value="'+esc(q.n)+'">'+esc(q.n)+' ('+q.role+' '+q.r+')</option>'}).join('')+'</select>'+
+  '<button class="btn" type="button" data-yr="xiup:'+i+'" aria-label="Move up" style="padding:4px 10px"'+(i?'':' disabled')+'>▲</button><button class="btn" type="button" data-yr="xidn:'+i+'" aria-label="Move down" style="padding:4px 10px"'+(i<10?'':' disabled')+'>▼</button></div>'});
+ return h+'<div class="ctl-row" style="margin-top:10px"><button class="btn" type="button" data-yr="xiauto">✨ Auto-pick best XI</button></div></div>'}
+function side(c,d,user,fm){var src=nats()[c];if(user&&fm){var sp=sqPl(c,fm);if(sp.length>=11)src=xiNow(c,fm)}var pl=src.map(function(p){var b=(p.role==='BAT'||p.role==='WK')?p.r:p.role==='AR'?p.r-6:Math.max(25,Math.round(p.r*.45)),w=(p.role==='PACE'||p.role==='SPIN')?p.r:p.role==='AR'?p.r-8:18;
  return{n:p.n,c:p.c,role:p.role,r:p.r,bat:b+d,bowl:w+d}});return{name:nm(c),pl:pl,user:!!user,ovr:Math.round(src.reduce(function(a,p){return a+p.r},0)/11)}}
 /* ---- 15-player squads per format (Test / ODI / T20): the match XI is picked from the squad for that format ---- */
 var SQB='text-align:left;padding:8px 10px;font-size:13px;text-transform:none;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;',SQS='background:#d9640f;color:#fff;border-color:#d9640f;';
@@ -13573,11 +13593,11 @@ function sqPl(c,f){var pn={};poolOf(c).forEach(function(p){pn[p.n]=p});return sq
 function sqOk(c,f){return sqOf(c,f).length===SQN}
 function sqHTML(g){var c=g.team;if(!c)return'';var f=SQT,sel=sqOf(c,f),inS={},xi={},pool=poolOf(c),RO=['WK','BAT','AR','PACE','SPIN'],RN={WK:'Wicketkeepers',BAT:'Batters',AR:'All-rounders',PACE:'Pace bowlers',SPIN:'Spinners'},cnt={WK:0,BAT:0,AR:0,PACE:0,SPIN:0};
  sel.forEach(function(n){inS[n]=1});var sp=sqPl(c,f);sp.forEach(function(p){if(cnt[p.role]!=null)cnt[p.role]++});
- if(sp.length>=11)pickXI(sp).forEach(function(p){xi[p.n]=1});
+ if(sp.length>=11)xiNow(c,f).forEach(function(p){xi[p.n]=1});
  var tabs=SQF.map(function(k){var n=sqOf(c,k).length;return'<button class="btn'+(k===f?' on':'')+'" type="button" data-yr="sqt:'+k+'" style="'+SQB+'padding:6px 12px;'+(k===f?SQS:'')+'">'+k+' '+n+'/'+SQN+(n===SQN?' ✓':'')+'</button>'}).join(' ');
  var warn=[];if(sel.length!==SQN)warn.push('<b style="color:#e0524a">'+f+' squad needs exactly '+SQN+' players ('+sel.length+' selected). You cannot play '+f+' matches until it is complete.</b>');
  if(!cnt.WK)warn.push('⚠ No wicketkeeper in this squad.');if(cnt.PACE+cnt.SPIN+cnt.AR<5)warn.push('⚠ Few bowling options.');
- var h='<div class="card" id="yrSquad"><h3>🧢 Squad selection · '+SQN+' players per format</h3><p class="muted" style="margin:0 0 8px;font-size:12px">Pick exactly '+SQN+' players for each of Test, ODI and T20. For every match, your best balanced XI (marked ★) is chosen from the squad for that format. Opponents field their usual XI.</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+tabs+'</div>'+
+ var h='<div class="card" id="yrSquad"><h3>🧢 Squad selection · '+SQN+' players per format</h3><p class="muted" style="margin:0 0 8px;font-size:12px">Pick exactly '+SQN+' players for each of Test, ODI and T20. For every match, your playing XI (marked ★) comes from the squad for that format. Change it in the Playing XI card. Opponents field their usual XI.</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+tabs+'</div>'+
   '<p style="margin:0 0 6px;font:600 12px var(--f-mono)">'+RO.map(function(r){return r+' '+cnt[r]}).join(' · ')+' &nbsp; <span class="muted">'+sel.length+'/'+SQN+' selected</span></p>'+(warn.length?'<p style="margin:0 0 8px;font-size:12px">'+warn.join('<br>')+'</p>':'')+
   '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="btn" type="button" data-yr="sqauto">✨ Auto-pick best '+SQN+' ('+f+')</button><button class="btn" type="button" data-yr="sqautoall">✨ Auto-pick all formats</button><button class="btn" type="button" data-yr="sqcopy">Copy this squad to other formats</button></div>';
  RO.forEach(function(r){var ps=pool.filter(function(p){return p.role===r}).sort(function(a,b){return b.r-a.r});if(!ps.length)return;
@@ -13590,19 +13610,23 @@ function dayAdd(iso,n){return new Date(Date.parse(iso+'T00:00:00Z')+n*86400000).
 function slackDays(y){var l=y.fx.length?y.fx[y.fx.length-1].d:null;return l?Math.round((Date.UTC(y.yr,11,31)-Date.parse(l+'T00:00:00Z'))/86400000):0}
 function maxFit(y,pref){var best=0,n,o;for(n=9;n<=17;n++){o=offsOf(mkFl(n,pref),true);if(o[o.length-1]+3<=slackDays(y))best=n;else break}return best}
 function insAt(y){var k=y.i,fx=y.fx;if(k>=fx.length)return fx.length;var e0=fx[k].e;if(k===0||fx[k-1].e!==e0)return k;while(k<fx.length&&fx[k].e===e0)k++;return k}/* a new series starts once the current event is over */
+function flOf(t){var r=[];SQF.forEach(function(f){for(var j=0;j<t[f];j++)r.push(f)});return r}
+function fits(y,t){var o=offsOf(flOf(t),true);return o[o.length-1]+3<=slackDays(y)}
+function cnt3(t){return{Test:t.Test,ODI:t.ODI,T20:t.T20}}
+function ofT(o){if(!o.t){var t={Test:0,ODI:0,T20:0};mkFl(o.want,o.pref).forEach(function(f){t[f]++});o.t=t}return o.t}/* older saved requests only had a total */
+function sum3(t){return t.Test+t.ODI+t.T20}
+function newT(){var t={Test:3,ODI:3,T20:3},x=Math.random();if(x>.6)t[SQF[rnd(3)]]++;if(x>.85)t[SQF[rnd(3)]]++;return t}/* usually 9 matches, now and then 10 or 11 */
 function genOffers(g,y,k){y.offers=y.offers||[];var team=g.team,cat=CAT[team]||'N',used={},pend={};
  y.fx.forEach(function(f){if(y.evs[f.e]&&y.evs[f.e].kind==='S')used[f.c]=1});y.offers.forEach(function(o){used[o.c]=1;pend[o.c]=1});
  var all=Object.keys(nats()).filter(function(c){return c!==team&&CAT[c]===cat&&!pend[c]}),cand=all.filter(function(c){return!used[c]});if(!cand.length)cand=all;
- while(k-->0&&cand.length&&y.offers.length<2){var c=cand.splice(rnd(cand.length),1)[0],pref=['Test','ODI','T20'].sort(function(){return Math.random()-.5}),mf=maxFit(y,pref);if(mf<9)break;
-  y.offers.push({id:'o'+Date.now().toString(36)+rnd(10000),c:c,want:Math.min(mf,9+rnd(7)),tol:(ovrOf(c)>ovrOf(team)?1:2)+rnd(2),rounds:3,hv:rnd(2)?'Home':'Away',pref:pref,at:y.i,msg:''})}}
+ while(k-->0&&cand.length){var c=cand.splice(rnd(cand.length),1)[0],pref=['Test','ODI','T20'].sort(function(){return Math.random()-.5}),t=newT();
+  y.offers.push({id:'o'+Date.now().toString(36)+rnd(10000),c:c,t:t,want:sum3(t),tol:(ovrOf(c)>ovrOf(team)?1:2)+rnd(2),rounds:3,hv:rnd(2)?'Home':'Away',pref:pref,at:y.i,msg:''})}}
 function offTick(g){var y=g.cur;if(!y||y.done||!g.team)return;var ch=false;
- if(!y.offers){y.offers=[];y.offDone=0;genOffers(g,y,2);ch=true}
- var dn=y.evs.filter(function(e){return e.st!=='live'}).length;
- if(dn>(y.offDone||0)){y.offDone=dn;if(Math.random()<.5&&y.offers.length<2)genOffers(g,y,1);ch=true}
- var n0=y.offers.length;y.offers=y.offers.filter(function(o){var mf=maxFit(y,o.pref);if(y.i-o.at>=30||mf<9)return false;if(o.want>mf)o.want=mf;return true});if(y.offers.length!==n0)ch=true;
+ if(!y.offers){y.offers=[];ch=true}
+ var n0=y.offers.length;y.offers=y.offers.filter(function(o){return y.i-o.at<30});if(y.offers.length!==n0)ch=true;
+ if(y.offI!==y.i){y.offI=y.i;if(y.offers.length<2)genOffers(g,y,2-y.offers.length);ch=true}/* topped up after any match, all year round */
  if(ch)persist()}
-function insertSeries(g,y,o,n){var fl=mkFl(n,o.pref),offs=offsOf(fl,true),last=offs[offs.length-1],dur=last+1,ins=insAt(y),fx=y.fx,len=fx.length;
- if(last+3>slackDays(y))return false;
+function insertSeries(g,y,o,t){var fl=flOf(t),offs=offsOf(fl,true),last=offs[offs.length-1],dur=last+1,ins=insAt(y),fx=y.fx,len=fx.length;
  var start=ins<len?fx[ins].d:dayAdd(fx[len-1].d,2),newE=ins<len?fx[ins].e:y.evs.length,j;
  if(ins<len)for(j=ins;j<len;j++){fx[j].d=dayAdd(fx[j].d,dur+1);fx[j].e++}/* later fixtures move back to make room */
  y.evs.splice(newE,0,{n:'📨 '+o.hv+' Requested Series v '+nm(o.c)+' ('+tourName(fl)+')',kind:'S',need:0,st:'live',fmt:'Tour'});
@@ -13610,18 +13634,21 @@ function insertSeries(g,y,o,n){var fl=mkFl(n,o.pref),offs=offsOf(fl,true),last=o
  fx.splice.apply(fx,[ins,0].concat(neu));
  g.cal=g.cal||{team:g.team,th:'',ha:{},last:{}};g.cal.ha[o.c]=o.hv;g.cal.last[o.c]=1;return true}
 function offHTML(g){var y=g.cur;if(!y||y.done)return'';
- var h='<div class="card"><h3>📨 Series requests</h3><p class="muted" style="margin:0 0 8px;font-size:12px">Other teams ask to play you. Accept their number of matches, counter with your own (minimum 9), or decline. They give way a little each round and walk away if you push too hard. An agreed series starts after your current event and pushes later fixtures back, so only a couple fit in a year.</p>';
- if(!y.offers||!y.offers.length)return h+'<p class="muted" style="margin:0">No requests right now. New ones can arrive after each event you finish.</p></div>';
- return h+y.offers.map(function(o){var mf=maxFit(y,o.pref),sel=Math.max(9,Math.min(mf,OFR[o.id]!=null?OFR[o.id]:o.want)),op='',n;for(n=9;n<=mf;n++)op+='<option value="'+n+'"'+(n===sel?' selected':'')+'>'+n+'</option>';
+ var h='<div class="card"><h3>📨 Series requests</h3><p class="muted" style="margin:0 0 8px;font-size:12px">Other teams ask to play you. Accept their numbers, or type your own for each format (at least 3 each, no maximum), or decline. They give way a little each round and walk away if you push too hard. An agreed series starts after your current event and pushes later fixtures back, and a long one can run into the next calendar year.</p>';
+ h+='<div class="ctl-row" style="margin:0 0 8px"><button class="btn" type="button" data-yr="onew">📨 Get a new request</button></div>';
+ if(!y.offers||!y.offers.length)return h+'<p class="muted" style="margin:0">No requests waiting. Get a new one now, or more arrive after your next match.</p></div>';
+ return h+y.offers.map(function(o){var t=ofT(o),sel=OFR[o.id]||t,LB={Test:'Tests',ODI:'ODIs',T20:'T20Is'};
+  var picks=SQF.map(function(f){return'<label>'+LB[f]+' <input class="btn" type="number" inputmode="numeric" min="3" step="1" value="'+sel[f]+'" data-yr-ofn="'+o.id+'|'+f+'" style="width:90px"></label>'}).join(' ');
   return'<div class="yr-fx" style="flex-direction:column;align-items:flex-start;gap:6px"><div><b>'+esc(nm(o.c))+'</b> <span class="muted">OVR '+ovrOf(o.c)+' · '+o.hv+' series · round '+(4-o.rounds)+' of 3</span></div>'+
-   '<div style="font-size:13px">They propose <b>'+esc(tourName(mkFl(o.want,o.pref)))+'</b>.'+(o.msg?'<br><span class="muted">'+esc(o.msg)+'</span>':'')+'</div>'+
-   '<div class="ctl-row" style="margin:0"><button class="btn primary" type="button" data-yr="oacc:'+o.id+'">Accept '+o.want+'</button> <label>Your number <select class="btn" data-yr-ofn="'+o.id+'">'+op+'</select></label> <button class="btn" type="button" data-yr="octr:'+o.id+'">Counter</button> <button class="btn" type="button" data-yr="odec:'+o.id+'">Decline</button></div></div>'}).join('')+'</div>'}
+   '<div style="font-size:13px">They propose <b>Tests: '+t.Test+' · ODIs: '+t.ODI+' · T20Is: '+t.T20+'</b> <span class="muted">('+sum3(t)+' matches)</span>'+(o.msg?'<br><span class="muted">'+esc(o.msg)+'</span>':'')+'</div>'+
+   '<div class="ctl-row" style="margin:0">'+picks+'</div>'+
+   '<div class="ctl-row" style="margin:0"><button class="btn primary" type="button" data-yr="oacc:'+o.id+'">Accept theirs</button> <button class="btn" type="button" data-yr="octr:'+o.id+'">Counter with mine</button> <button class="btn" type="button" data-yr="odec:'+o.id+'">Decline</button></div></div>'}).join('')+'</div>'}
 /* ---- restart: this year (back to its start) or the whole career ---- */
 function restartYear(){var g=load(),y=g.cur,ov=y&&y.ov;if(!g.team)return false;
  if(y&&y.done){g.hist.shift();g.tot=Math.max(0,g.tot-1)}/* a finished year already counted: take it back */
  if(y&&y.snap){g.rk.pts=y.snap.rk;g.cal=y.snap.cal}/* rankings and home/away history return to the start of the year */
  VM=null;var ok=newYear(g.team);if(ok&&ov&&g.cur){g.cur.ov=ov;persist()}return ok}
-function restartCareer(){var g=load();g.team=null;g.cur=null;g.hist=[];g.tot=0;g.rk=null;g.cal=null;g.sq={};VM=null;RKV='Test';RKALL=false;SQT='Test';persist()}
+function restartCareer(){var g=load();g.team=null;g.cur=null;g.hist=[];g.tot=0;g.rk=null;g.cal=null;g.sq={};g.xi={};VM=null;RKV='Test';RKALL=false;SQT='Test';persist()}
 function mor(y){return Math.max(-4,Math.min(4,Math.round((y.morale-50)/12)))}
 var TRN={N:[['T20I Tri-Series',2,3,3,'T',4,2,['Final']],['Regional Cup',3,2,2,'T',3,2,['Semi-final','Final']],['T20 World Cup',5,2,2,'T',4,3,['Semi-final','Final']],['World Test Championship',6,10,4,'T',6,3,['Final'],'Test'],['ODI World Cup',9,1,3,'T',6,4,['Semi-final','Final'],'ODI'],['Champions Cup',8,10,2,'T',3,2,['Semi-final','Final']],['Global Cup',10,20,2,'T',3,2,['Final']]],
 F:[['Winter T20 League',0,10,3,'T',8,5,['Final']],['IPL',2,22,3,'T',14,8,['Qualifier','Final']],['One-Day Cup',5,10,2,'T',4,3,['Semi-final','Final'],'ODI'],['Champions League T20',7,12,2,'T',4,3,['Semi-final','Final']],['Super Cup',9,8,2,'T',5,3,['Semi-final','Final']]],
@@ -13701,7 +13728,7 @@ function newYear(team){var g=load(),cat=CAT[team]||'N',others=Object.keys(nats()
   sp.ko.forEach(function(s){add(opp(),s,true,sp.fmt)});cur+=DAY*(sp.dur-1+gb)});
  var nh={},nl={};Object.keys(cal.ha).forEach(function(k){nh[k]=cal.ha[k]});specs.forEach(function(sp){if(sp.kind==='S'){nl[sp.c]=1;if(sp.hv)nh[sp.c]=sp.hv}});
  g.cal={team:team,th:thU.k,ha:nh,last:nl};
- g.team=team;g.cur={no:g.tot+1,yr:yr,i:0,fx:fx,evs:evs,res:[],morale:60,ov:10,done:false,snap:snap,names:nats()[team].map(function(p){return p.n}),pl:{},thn:thU.n,thd:thU.d,rk0:rkSnap()};VM=null;persist();return true}
+ g.team=team;g.cur={no:g.tot+1,yr:yr,i:0,fx:fx,evs:evs,res:[],morale:60,ov:20,done:false,snap:snap,names:nats()[team].map(function(p){return p.n}),pl:{},thn:thU.n,thd:thU.d,rk0:rkSnap()};VM=null;persist();return true}
 function st(y,i){var n=(y.xin||y.names)[i];return y.pl[n]||(y.pl[n]={r:0,w:0})}
 function evW(y,e){var w=0,n=0;y.fx.forEach(function(f,i){if(f.e===e&&y.res[i]&&y.res[i].r!=='X'){n++;if(y.res[i].r==='W')w++}});return[w,n]}
 function skipEv(y,e){while(y.i<y.fx.length&&y.fx[y.i].e===e){y.res.push({r:'X',runs:0,wk:0,txt:'Eliminated'});y.i++}}
@@ -13749,10 +13776,11 @@ function pickHTML(){var g=load(),h='<div class="card"><h3>Choose your team</h3><
   h+='<div class="card"><h3>'+sec[1]+' ('+ks.length+')</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">';
   ks.forEach(function(c){h+='<button class="btn" type="button" data-yr-pick="'+esc(c)+'" style="text-align:left;padding:10px"><b>'+esc(nm(c))+'</b><br><span class="muted" style="font-size:11px">OVR '+ovrOf(c)+'</span></button>'});
   h+='</div></div>'});return h}
-function calHTML(y){var m=VM==null?+y.fx[Math.min(y.i,y.fx.length-1)].d.slice(5,7)-1:VM;VM=m;
+function moOf(y,iso){return(+iso.slice(0,4)-y.yr)*12+(+iso.slice(5,7))-1}
+function calHTML(y){var m=VM==null?moOf(y,y.fx[Math.min(y.i,y.fx.length-1)].d):VM;VM=m;
  var off=(new Date(Date.UTC(y.yr,m,1)).getUTCDay()+6)%7,dim=new Date(Date.UTC(y.yr,m+1,0)).getUTCDate(),by={},h,d;
- y.fx.forEach(function(f,i){if(+f.d.slice(5,7)-1===m)by[+f.d.slice(8)]=i});
- h='<div class="card"><div class="yr-cn"><button class="btn" type="button" data-yr="mprev">‹</button><h3>'+MN[m]+' '+y.yr+'</h3><button class="btn" type="button" data-yr="mnext">›</button></div><div class="yr-cg">'+DN.map(function(n){return'<em>'+n+'</em>'}).join('');
+ y.fx.forEach(function(f,i){if(moOf(y,f.d)===m)by[+f.d.slice(8)]=i});
+ h='<div class="card"><div class="yr-cn"><button class="btn" type="button" data-yr="mprev">‹</button><h3>'+MN[m%12]+' '+(y.yr+Math.floor(m/12))+'</h3><button class="btn" type="button" data-yr="mnext">›</button></div><div class="yr-cg">'+DN.map(function(n){return'<em>'+n+'</em>'}).join('');
  for(d=0;d<off;d++)h+='<i></i>';
  for(d=1;d<=dim;d++){var i=by[d],c='',t='',tt='';if(i!=null){var f=y.fx[i],r=y.res[i];c=r?r.r:i===y.i?'nx':'up';t='<small>'+esc(nm(f.c).slice(0,8))+'</small>';tt=' title="'+esc(y.evs[f.e].n+' - '+f.s+' vs '+nm(f.c))+'"'}
   h+='<div class="yr-d '+c+'"'+tt+'><b>'+d+'</b>'+t+'</div>'}
@@ -13763,13 +13791,13 @@ function yearHTML(){var g=load(),y=g.cur;if(!g.team||!y)return pickHTML()+histHT
   '<p style="margin:8px 0 0;font:600 12px var(--f-mono)">Morale '+y.morale+' ('+(mor(y)>=0?'+':'')+mor(y)+' to all ratings)</p><div style="height:6px;border-radius:9px;background:var(--surface2);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:'+y.morale+'%;background:linear-gradient(90deg,#e0524a,#ffc34d,#27b45c)"></i></div></div>';
  if(y.done)return h+'<div class="card"><h3>Season summary</h3><p>'+y.w+' wins, '+y.l+' losses.'+(y.tr.length?' Titles: <b>'+y.tr.map(esc).join(', ')+'</b>.':' No titles this year.')+'</p><button class="btn primary" type="button" data-yr="next">Play next year</button> <button class="btn" type="button" data-yr="change">Change team</button></div>'+sqHTML(g)+calHTML(y)+histHTML(g);
  h+=calHTML(y)+'<div class="card"><h3>Next fixtures</h3>';
- y.fx.slice(y.i,y.i+4).forEach(function(f,k){var idx=y.i+k;h+='<div class="yr-fx"><span class="nm"><b>'+fd(f.d)+'</b> vs '+esc(nm(f.c))+' <span class="muted">OVR '+f.o+' · '+(f.fmt||'T20')+rkTag(f)+'<br>'+esc(y.evs[f.e].n)+' - '+esc(f.s)+'</span></span>'+(k===0?'<button class="btn primary" type="button" data-yr="choose" style="font-size:13px;padding:8px 14px;width:auto">🎮 Choose team &amp; Play</button>'+(f.fmt==='Test'?'':'<button class="btn" type="button" data-yr="live">🏏 Play live</button>')+'<button class="btn" type="button" data-yr="quick">⚡ Quick sim</button><button class="btn" type="button" data-yr="rest">Rest</button>':'<span class="muted st">upcoming</span>')+'</div>'});
- return h+'<div class="ctl-row" style="margin-top:10px"><label>T20 overs <select class="btn" data-yr-ov="1">'+[5,10,20].map(function(o){return'<option value="'+o+'"'+(y.ov===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></label> <button class="btn" type="button" data-yr="month">Sim rest of this event</button> <button class="btn" type="button" data-yr="all">Sim whole year</button></div></div>'+offHTML(g)+sqHTML(g)+histHTML(g)}
+ y.fx.slice(y.i,y.i+4).forEach(function(f,k){var idx=y.i+k;h+='<div class="yr-fx"><span class="nm"><b>'+fd(f.d)+'</b> vs '+esc(nm(f.c))+' <span class="muted">OVR '+f.o+' · '+(f.fmt||'T20')+rkTag(f)+'<br>'+esc(y.evs[f.e].n)+' - '+esc(f.s)+'</span></span>'+(k===0?'<button class="btn primary" type="button" data-yr="choose" style="font-size:13px;padding:8px 14px;width:auto">🎮 Choose team &amp; Play</button>'+(f.fmt==='Test'?'':'<button class="btn" type="button" data-yr="live">🏏 Play live</button>')+'<button class="btn" type="button" data-yr="xigo">🔁 Change XI</button><button class="btn" type="button" data-yr="quick">⚡ Quick sim</button><button class="btn" type="button" data-yr="rest">Rest</button>':'<span class="muted st">upcoming</span>')+'</div>'});
+ return h+'<div class="ctl-row" style="margin-top:10px"><button class="btn" type="button" data-yr="month">Sim rest of this event</button> <button class="btn" type="button" data-yr="all">Sim whole year</button></div></div>'+xiHTML(g)+offHTML(g)+sqHTML(g)+histHTML(g)}
 function extra(g){var y=g.cur;if(!g.team||!y)return'';
  var h=rkHTML(g)+'<div class="card"><h3>Season calendar</h3>'+y.evs.map(function(ev,e){var ix=[];y.fx.forEach(function(f,i){if(f.e===e)ix.push(i)});var x=evW(y,e),a=y.fx[ix[0]].d,b=y.fx[ix[ix.length-1]].d,
   s=ev.st==='won'?'🏆 '+(ev.kind==='S'?'Series won':'Champions'):ev.st==='lost'?'Series lost':ev.st==='out'?'Knocked out':x[1]?x[0]+'W '+(x[1]-x[0])+'L':'Upcoming';
   return'<div class="yr-comp"><span class="nm"><b>'+esc(ev.n)+'</b> <span class="yr-f">'+(ev.fmt||'T20')+'</span> <span class="muted">'+fd(a)+(a===b?'':' - '+fd(b))+' - '+(ev.kind==='S'?ix.length+(ix.length>1?'-match series':' match'):ix.length+' matches, need '+ev.need+' group wins then knockouts')+'</span></span><span class="st">'+s+'</span></div>'}).join('')+'</div>';
- var sp0=sqPl(g.team,SQT),xi=sp0.length>=11?pickXI(sp0):nats()[g.team];h+='<div class="card"><h3>Your XI · '+SQT+'</h3><div class="yr-xi">'+xi.map(function(p){var s=y.pl[p.n]||{r:0,w:0};return'<div><b>'+esc(p.n)+'</b><span class="muted">'+p.role+' · '+p.r+'</span><span>'+(s.r?s.r+' runs':'')+(s.r&&s.w?' · ':'')+(s.w?s.w+' wkts':'')+'</span></div>'}).join('')+'</div></div>';
+ var sp0=sqPl(g.team,SQT),xi=sp0.length>=11?xiNow(g.team,SQT):nats()[g.team];h+='<div class="card"><h3>Your XI · '+SQT+'</h3><div class="yr-xi">'+xi.map(function(p){var s=y.pl[p.n]||{r:0,w:0};return'<div><b>'+esc(p.n)+'</b><span class="muted">'+p.role+' · '+p.r+'</span><span>'+(s.r?s.r+' runs':'')+(s.r&&s.w?' · ':'')+(s.w?s.w+' wkts':'')+'</span></div>'}).join('')+'</div></div>';
  if(y.res.length)h+='<div class="card"><h3>Recent results</h3>'+y.res.map(function(r,i){return{r:r,i:i}}).filter(function(o){return o.r.r!=='X'}).slice(-6).reverse().map(function(o){var r=o.r,f=y.fx[o.i];return'<div class="yr-fx"><span class="nm"><b class="yr-'+r.r+'">'+(r.r==='W'?'W':r.r==='L'?'L':r.r==='D'?'D':'R')+'</b> '+fd(f.d)+' vs '+esc(nm(f.c))+' <span class="muted">'+esc(f.s)+'</span></span><span class="muted" style="font-size:12px">'+esc(r.txt||'Rested')+'</span></div>'}).join('')+'</div>';
  return h}
 function histHTML(g){return extra(g)+(g.hist.length?'<div class="card"><h3>Career</h3><ul class="ut-hist">'+g.hist.map(function(h){return'<li>'+h.yr+' - '+esc(nm(h.team))+': '+h.w+'W '+h.l+'L'+(h.rk?' - rank Test #'+h.rk.Test+' · ODI #'+h.rk.ODI+' · T20 #'+h.rk.T20:'')+(h.tr.length?' - 🏆 '+h.tr.map(esc).join(', '):'')+'</li>'}).join('')+'</ul></div>':'')}
@@ -13781,7 +13809,10 @@ function dropWXI(){var g=load(),ch=false;nats();
  if(g.rk&&g.rk.pts)RKF.forEach(function(f){var p=g.rk.pts[f];if(!p)return;if(p.W!=null){delete p.W;ch=true}if((CAT[g.team]||'')==='N'&&p.NEP==null&&NAT.NEP){p.NEP=ovrOf('NEP')*30;ch=true}});
  if(g.sq&&g.sq.W){delete g.sq.W;ch=true}
  TN.W=TN.W||'World XI';if(ch)persist()}
-function render(){dropWXI();var g=load();if(g.team&&(!g.cur||!g.cur.evs))newYear(g.team);rkEnsure();offTick(g);if(!yh)return;yh.innerHTML='<div class="ut-hero"><div class="ut-kick">Play as a Team</div><h2>'+(g.team?esc(nm(g.team)):'Pick a team')+'</h2><div class="ut-stats"><div class="ut-chip"><b>'+(g.team?ovrOf(g.team):'-')+'</b>team OVR</div><div class="ut-chip"><b>'+(g.cur?g.cur.res.filter(function(x){return x.r==='W'}).length+'-'+g.cur.res.filter(function(x){return x.r==='L'}).length:'-')+'</b>this year (W-L)</div>'+rkChip()+'<div class="ut-chip"><b>'+g.tot+'</b>years played</div><div class="ut-chip"><b>'+g.hist.reduce(function(a,h){return a+h.tr.length},0)+'</b>titles</div></div></div>'+(g.team?'<div class="ctl-row" style="margin:10px 0"><button class="btn" type="button" data-yr="rsyear">↻ Restart this year</button> <button class="btn" type="button" data-yr="rscareer">⟲ Restart career</button></div>':'')+yearHTML()}
+var ARM=null;
+function sure(btn){var k=btn.getAttribute('data-yr');if(ARM&&ARM.k===k&&Date.now()-ARM.t<6000){ARM=null;return true}
+ var old=btn.innerHTML;ARM={k:k,t:Date.now()};btn.innerHTML='⚠ Tap again to confirm';setTimeout(function(){if(btn.isConnected)btn.innerHTML=old},6000);return false}
+function render(){ARM=null;dropWXI();var g=load();if(g.cur&&g.cur.ov!==20){g.cur.ov=20;persist()}/* older saves had 5 or 10 overs */if(g.team&&(!g.cur||!g.cur.evs))newYear(g.team);rkEnsure();offTick(g);if(!yh)return;yh.innerHTML='<div class="ut-hero"><div class="ut-kick">Play as a Team</div><h2>'+(g.team?esc(nm(g.team)):'Pick a team')+'</h2><div class="ut-stats"><div class="ut-chip"><b>'+(g.team?ovrOf(g.team):'-')+'</b>team OVR</div><div class="ut-chip"><b>'+(g.cur?g.cur.res.filter(function(x){return x.r==='W'}).length+'-'+g.cur.res.filter(function(x){return x.r==='L'}).length:'-')+'</b>this year (W-L)</div>'+rkChip()+'<div class="ut-chip"><b>'+g.tot+'</b>years played</div><div class="ut-chip"><b>'+g.hist.reduce(function(a,h){return a+h.tr.length},0)+'</b>titles</div></div></div>'+(g.team?'<div class="ctl-row" style="margin:10px 0"><button class="btn" type="button" data-yr="rsyear">↻ Restart this year</button> <button class="btn" type="button" data-yr="rscareer">⟲ Restart career</button></div>':'')+yearHTML()}
 function inject(){if(busy)return;busy=true;try{var M=D.ut.ui().match;
  if(M&&M.ctx&&M.ctx.yr!=null&&M.phase==='done'&&M.res&&M.credited&&!M._y){M._y=1;var y=load().cur;if(y&&y.i===M.ctx.yr&&!y.done){rec(y,M.res.win===0?'W':'L',M,M.res.txt);persist()}}}catch(e){}finally{busy=false}}
 function showYear(){var room=document.getElementById('room');if(room&&!room.hidden){toast('Finish or leave the auction first');return}
@@ -13796,20 +13827,25 @@ root.addEventListener('click',function(e){var t=e.target.closest&&e.target.close
  setTimeout(function(){lastYr=false;liveYear=false;root.hidden=true;yh.hidden=false;render();window.scrollTo(0,0)},0)},true);
 yh.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-yr],[data-yr-pick]');if(!t)return;var g=load(),y=g.cur,pk=t.getAttribute('data-yr-pick'),a=t.getAttribute('data-yr');
  if(pk){if(newYear(pk))render();return}
- if(a==='mprev'||a==='mnext'){if(y&&VM!=null){VM=Math.max(0,Math.min(11,VM+(a==='mnext'?1:-1)));render()}return}
+ if(a==='mprev'||a==='mnext'){if(y&&VM!=null){VM=Math.max(0,Math.min(Math.max(11,moOf(y,y.fx[y.fx.length-1].d)),VM+(a==='mnext'?1:-1)));render()}return}
  if(a&&a.indexOf('rk:')===0){RKV=a.slice(3);render();return}if(a==='rkall'){RKALL=!RKALL;render();return}
  if(a==='next'){if(newYear(g.team))render();return}var om=a&&a.match(/^o(acc|ctr|dec):(.+)$/);
  if(om&&y&&!y.done){var of=(y.offers||[]).filter(function(q){return q.id===om[2]})[0];if(!of)return;
   var drop=function(){y.offers=y.offers.filter(function(q){return q!==of});delete OFR[of.id]};
   if(om[1]==='dec'){drop();persist();render();toast(nm(of.c)+' request declined');return}
-  var N=Math.max(9,om[1]==='acc'?of.want:(OFR[of.id]!=null?OFR[of.id]:of.want));
-  if(om[1]==='acc'||Math.abs(N-of.want)<=of.tol){if(insertSeries(g,y,of,N)){drop();persist();render();toast('Series agreed: '+N+' matches v '+nm(of.c))}else toast('Not enough room in the calendar for '+N+' matches');return}
+  var th=ofT(of),mine=cnt3(om[1]==='acc'?th:(OFR[of.id]||th)),diff=SQF.reduce(function(a,f){return a+Math.abs(mine[f]-th[f])},0);
+  if(om[1]==='acc'||diff<=of.tol||SQF.every(function(f){return mine[f]>=th[f]})){/* asking for as many or more is always agreed */if(insertSeries(g,y,of,mine)){drop();persist();render();toast('Series agreed: '+tourName(flOf(mine)))}return}
   if(of.rounds<=1){drop();persist();render();toast(nm(of.c)+' walked away from the talks');return}
-  of.rounds--;of.tol++;var nw=Math.max(9,Math.round((of.want+N)/2));if(nw===of.want)nw+=N>of.want?1:-1;nw=Math.max(9,nw);
-  of.msg=nm(of.c)+' counter with '+nw+' matches (you asked for '+N+').';of.want=nw;delete OFR[of.id];persist();render();return}
+  of.rounds--;of.tol++;var nw=cnt3(th),moved=false;SQF.forEach(function(f){var d=mine[f]-th[f],st2=d>0?Math.floor(d/2):Math.ceil(d/2);if(st2){nw[f]+=st2;moved=true}});
+  if(!moved)SQF.some(function(f){var d=mine[f]-th[f];if(d){nw[f]+=d>0?1:-1;return true}return false});
+  of.msg=nm(of.c)+' counter with a new offer (you asked for '+tourName(flOf(mine))+').';of.t=nw;of.want=sum3(nw);delete OFR[of.id];persist();render();return}
  if(a==='change'){g.team=null;g.cur=null;persist();render();return}
- if(a==='rsyear'){if(window.confirm('Restart the '+(y?y.yr:'')+' season? Its results and rankings go back to the start of the year and a fresh calendar is drawn. Earlier years in your career are kept.')){if(restartYear()){render();window.scrollTo(0,0);toast('Season restarted')}}return}
- if(a==='rscareer'){if(window.confirm('Restart your whole career? This erases all seasons, titles, rankings and squads, and takes you back to team selection.')){restartCareer();render();window.scrollTo(0,0);toast('Career restarted')}return}
+ if(a==='rsyear'){if(!sure(t))return;if(restartYear()){render();window.scrollTo(0,0);toast('Season restarted')}else toast('Could not restart the season');return}
+ if(a==='rscareer'){if(!sure(t))return;restartCareer();render();window.scrollTo(0,0);toast('Career restarted');return}
+ if(a==='xigo'&&y&&y.fx[y.i]){SQT=y.fx[y.i].fmt||'T20';render();var xc=document.getElementById('yrXI');if(xc)xc.scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(a==='onew'&&y&&!y.done){var had=(y.offers=y.offers||[]).length;genOffers(g,y,1);persist();render();toast(y.offers.length>had?nm(y.offers[y.offers.length-1].c)+' have sent a request':'Every team already has a request waiting');return}
+ var xm=a&&a.match(/^xi(up|dn):(\d+)$/);if(xm&&g.team){var xl=xiNow(g.team,SQT),i0=+xm[2],i1=i0+(xm[1]==='up'?-1:1);if(i1>=0&&i1<xl.length){var tp=xl[i0];xl[i0]=xl[i1];xl[i1]=tp;xiSave(g.team,SQT,xl);render()}return}
+ if(a==='xiauto'&&g.team){if(g.xi&&g.xi[g.team])delete g.xi[g.team][SQT];persist();render();return}
  if(a&&a.indexOf('sqt:')===0){SQT=a.slice(4);render();return}
  if(a&&a.indexOf('sq:')===0&&g.team){var pn=decodeURIComponent(a.slice(3)),sl=sqOf(g.team,SQT),ix=sl.indexOf(pn);if(ix>=0)sl.splice(ix,1);else if(sl.length>=SQN){toast('Squad already has '+SQN+' players: remove one first');return}else sl.push(pn);persist();render();return}
  if(a==='sqauto'&&g.team){g.sq[g.team][SQT]=autoSq(g.team,SQT);persist();render();return}
@@ -13818,8 +13854,8 @@ yh.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest
  if(!y||y.done)return;
  if(a==='choose')liveChoose(y);else if(a==='live')play(y,false);else if(a==='quick')play(y,true);else if(a==='rest'){rec(y,'S',null);persist();render()}
  else if(a==='month'){var e0=y.fx[y.i].e;while(!y.done&&y.fx[y.i]&&y.fx[y.i].e===e0){if(play(y,true)===false)break}}
- else if(a==='all'){if(!window.confirm('Quick-sim every remaining match this year?'))return;var n=0;while(!y.done&&n++<500){if(play(y,true)===false)break}}});
-yh.addEventListener('change',function(e){var s=e.target;if(s.getAttribute&&s.getAttribute('data-yr-ofn')){OFR[s.getAttribute('data-yr-ofn')]=+s.value;return}if(s.getAttribute&&s.getAttribute('data-yr-ov')){var y=load().cur;if(y){y.ov=+s.value;persist()}}});
+ else if(a==='all'){if(!sure(t))return;var n=0;while(!y.done&&n++<10000){if(play(y,true)===false)break}}});
+yh.addEventListener('change',function(e){var s=e.target;if(s.getAttribute&&s.getAttribute('data-yr-xi')!=null){var g=load(),l=xiNow(g.team,SQT),q=sqPl(g.team,SQT).filter(function(p){return p.n===s.value})[0],i=+s.getAttribute('data-yr-xi');if(q){var old=l[i].n;l[i]=q;xiSave(g.team,SQT,l);render();toast(q.n+' in for '+old)}return}if(s.getAttribute&&s.getAttribute('data-yr-ofn')){var kv=s.getAttribute('data-yr-ofn').split('|'),cy=load().cur,of=cy&&(cy.offers||[]).filter(function(q){return q.id===kv[0]})[0];if(of){var v=OFR[of.id]||cnt3(ofT(of));v[kv[1]]=Math.max(3,Math.min(999,Math.floor(+s.value)||3));s.value=v[kv[1]];OFR[of.id]=v/* 999 only guards against typos freezing the page */}return}if(s.getAttribute&&s.getAttribute('data-yr-ov')){var y=load().cur;if(y){y.ov=+s.value;persist()}}});
 new MutationObserver(inject).observe(root,{childList:true,subtree:true})})();
 </script>
 <style id="utPolish7">
